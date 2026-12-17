@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // switch to "postgresql" for production
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  role         String   @default("PLAYER") // ADMIN | PLAYER
+  ratings      Rating[]
+}
+
+// Separate SINGLES / DOUBLES ratings. opinion (1-10) is admin-only and persists across events.
+model Rating {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id])
+  kind    String
+  elo     Float  @default(1500)
+  games   Int    @default(0)
+  opinion Float?
+
+  @@unique([userId, kind])
+}
+
+model Event {
+  id             String    @id @default(cuid())
+  name           String
+  date           DateTime
+  kind           String // SINGLES | DOUBLES
+  status         String    @default("DRAFT") // DRAFT|OPEN|CLOSED|DRAW_DRAFT|PUBLISHED|IN_PROGRESS|COMPLETE
+  signupDeadline DateTime?
+  config         String    @default("{}") // JSON: format, rating weight, tiebreak rules
+  entries        Entry[]
+  groups         Group[]
+  matches        Match[]
+  notes          Note[]
+}
+
+model Note {
+  id         String @id @default(cuid())
+  eventId    String
+  event      Event  @relation(fields: [eventId], references: [id])
+  body       String
+  visibility String @default("ADMIN")
+}
+// ADMIN | PLAYERS
+// An entry is one player (singles) or a pre-formed pair (userId + partnerId). Guests have no userId.
+model Entry {
+  id         String  @id @default(cuid())
+  eventId    String
+  event      Event   @relation(fields: [eventId], references: [id])
+  userId     String?
+  partnerId  String?
+  guestName  String?
+  guestPhone String?
+  status     String  @default("INVITED") // INVITED|ACCEPTED|DECLINED|ADDED|WITHDRAWN
+  seed       Int?
+  groupId    String?
+  group      Group?  @relation(fields: [groupId], references: [id])
+}
+
+model Group {
+  id      String  @id @default(cuid())
+  eventId String
+  event   Event   @relation(fields: [eventId], references: [id])
+  name    String
+  entries Entry[]
+  matches Match[]
+}
+
+model Match {
+  id         String  @id @default(cuid())
+  eventId    String
+  event      Event   @relation(fields: [eventId], references: [id])
+  stage      String // GROUP | BRACKET
+  groupId    String?
+  group      Group?  @relation(fields: [groupId], references: [id])
+  bracket    String? // e.g. "Main", "Place 2"
+  round      Int     @default(0)
+  slot       Int     @default(0)
+  matchOrder Int     @default(0) // suggested order within group
+  aEntryId   String?
+  bEntryId   String?
+  games      String  @default("[]") // JSON [[21,15],...]
+  status     String  @default("PENDING")
+}
