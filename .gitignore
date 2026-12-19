@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# local database
+prisma/*.db
+prisma/*.db-journal
+
+# logs and OS/editor files
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
+
+# misc
+*.tsbuildinfo
+next-env.d.ts
